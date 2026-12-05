@@ -573,6 +573,7 @@ static void codegen_attach_detach(struct bpf_object *obj, const char *obj_name)
 	char ident[256];
 
 	bpf_object__for_each_program(prog, obj) {
+		enum bpf_prog_type type = BPF_PROG_TYPE_UNSPEC;
 		const char *tp_name;
 
 		codegen("\
@@ -584,7 +585,9 @@ static void codegen_attach_detach(struct bpf_object *obj, const char *obj_name)
 				int prog_fd = skel->progs.%2$s.prog_fd;		    \n\
 			", obj_name, bpf_program__name(prog));
 
-		switch (bpf_program__type(prog)) {
+		if (bpf_program__autoload(prog))
+			type = bpf_program__type(prog);
+		switch (type) {
 		case BPF_PROG_TYPE_RAW_TRACEPOINT:
 			tp_name = strchr(bpf_program__section_name(prog), '/') + 1;
 			printf("\tint fd = skel_raw_tracepoint_open(\"%s\", prog_fd);\n", tp_name);
@@ -656,7 +659,7 @@ static void codegen_attach_detach(struct bpf_object *obj, const char *obj_name)
 			continue;
 		if (bpf_map__type(map) != BPF_MAP_TYPE_STRUCT_OPS)
 			continue;
-		if (!(bpf_map__map_flags(map) & BPF_F_LINK))
+		if (!(bpf_map__map_flags(map) & BPF_F_LINK) || !bpf_map__autocreate(map))
 			continue;
 
 		codegen("\
