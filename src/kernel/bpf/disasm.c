@@ -12,6 +12,8 @@
 #define BPF_ATOMIC_LOCAL 0x1000
 #define BPF_CANCEL_GOTO 2
 #define BPF_CANCEL_EXIT 2
+#define BPF_MAY_GOTO_READ (-8)
+#define BPF_MAY_GOTO_RESTORE (-2)
 
 #define __BPF_FUNC_STR_FN(x) [BPF_FUNC_ ## x] = __stringify(bpf_ ## x)
 static const char * const func_id_str[] = {
@@ -230,6 +232,15 @@ void print_bpf_insn(const struct bpf_insn_cbs *cbs,
 		} else if (is_mov_percpu_addr(insn)) {
 			verbose(cbs->private_data, "(%02x) r%d = &(void __percpu *)(r%d)",
 				insn->code, insn->dst_reg, insn->src_reg);
+		} else if (insn->code == (BPF_ALU64 | BPF_MOV | BPF_X) &&
+			   insn->off >= BPF_MAY_GOTO_READ && insn->off <= BPF_MAY_GOTO_RESTORE) {
+			static const char * const op[] = {
+				"read", "init", "fill", "spill", "spill_call", "save", "restore"
+			};
+
+			verbose(cbs->private_data, "(%02x) may_goto_%s r%d%+d",
+				insn->code, op[insn->off - BPF_MAY_GOTO_READ], insn->dst_reg,
+				insn->imm);
 		} else if (BPF_SRC(insn->code) == BPF_X) {
 			verbose(cbs->private_data, "(%02x) %c%d %s %s%c%d",
 				insn->code, class == BPF_ALU ? 'w' : 'r',
@@ -402,6 +413,10 @@ void print_bpf_insn(const struct bpf_insn_cbs *cbs,
 			   insn->src_reg == BPF_MAY_GOTO) {
 			verbose(cbs->private_data, "(%02x) may_goto pc%+d",
 				insn->code, insn->off);
+		} else if (insn->code == (BPF_JMP32 | BPF_JCOND) &&
+			   insn->src_reg == BPF_MAY_GOTO) {
+			verbose(cbs->private_data, "(%02x) may_goto pc%+d",
+				insn->code, insn->imm);
 		} else if (insn->code == (BPF_JMP | BPF_JCOND) &&
 			   insn->src_reg == BPF_UNWIND_GOTO) {
 			verbose(cbs->private_data, "(%02x) unwind_goto pc%+d",
