@@ -1108,9 +1108,10 @@ static int btf_c_annotate_type_tags(struct btf *btf)
 		if (!btf_is_type_tag(t))
 			continue;
 		name = btf__name_by_offset(btf, t->name_off);
-		if (btf_kflag(t) && !strcmp(name, "address_space(1)"))
-			/* the arena attribute in older kernel BTF */
-			attr = "__attribute__((address_space(1)))";
+		if (btf_kflag(t) && (!strcmp(name, "address_space(1)") ||
+				     !strcmp(name, "__attribute__((address_space(1)))")))
+			/* the arena attribute of kfuncs, older and current spelling */
+			attr = "__bpf_arena";
 		else if (!btf_kflag(t) && !strcmp(name, "arena"))
 			/* __arena in include/linux/bpf_compiler_types.h */
 			attr = "__bpf_arena";
@@ -1269,8 +1270,19 @@ static int dump_btf_c(struct btf *btf,
 	printf("#define __bpf_static_offset\n");
 	printf("#endif\n");
 	printf("#endif\n\n");
+	/*
+	 * clang defines __BPF_FEATURE_ADDR_SPACE_CAST and takes the
+	 * address_space(1) attribute. GCC defines __BPF_FEATURE_ARENA and
+	 * takes the __arena keyword, which the strict ISO C modes turn off
+	 * while the macro stays defined. Every other case keeps the attribute.
+	 */
 	printf("#ifndef __bpf_arena\n");
+	printf("#if defined(__BPF_FEATURE_ADDR_SPACE_CAST) || \\\n");
+	printf("    !defined(__BPF_FEATURE_ARENA) || defined(__STRICT_ANSI__)\n");
 	printf("#define __bpf_arena __attribute__((address_space(1))) __attribute__((btf_type_tag(\"arena\")))\n");
+	printf("#else\n");
+	printf("#define __bpf_arena __arena __attribute__((btf_type_tag(\"arena\")))\n");
+	printf("#endif\n");
 	printf("#endif\n\n");
 	printf("#ifndef __ksym\n");
 	printf("#define __ksym __attribute__((section(\".ksyms\")))\n");
