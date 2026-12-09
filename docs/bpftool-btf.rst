@@ -123,11 +123,16 @@ a type marked ``__bpf_static_offset``, including through ``bpf_core_field_*``
 and the CO-RE bitfield helpers. Compile with ``-D__bpf_static_offset=`` to
 use these helpers with an affected compiler.
 
-Pointers carrying the ``arena`` type tag in kernel BTF are rendered with
+Pointers carrying the ``arena`` type tag in kernel BTF, and kfunc pointers
+carrying the ``address_space(1)`` attribute, are rendered with
 ``__bpf_arena``. This macro expands to
 ``__attribute__((address_space(1))) __attribute__((btf_type_tag("arena")))``,
-so programs can use the pointers without explicit casts. Define
-``__bpf_arena`` before including the header to override it.
+so programs can use the pointers without explicit casts. GCC, which
+defines ``__BPF_FEATURE_ARENA`` instead of ``__BPF_FEATURE_ADDR_SPACE_CAST``,
+gets its ``__arena`` keyword in place of the ``address_space`` attribute,
+except in the strict ISO C modes, where GCC turns the keyword off. Define
+``__bpf_arena`` before including the header to override it, for the kfunc
+prototypes too.
 
 EXAMPLES
 ========
