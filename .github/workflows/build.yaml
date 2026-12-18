@@ -43,6 +43,7 @@ jobs:
           sudo update-alternatives \
               --install /usr/bin/llvm-config llvm-config /usr/bin/llvm-config-"${CLANG_VERSION}" 50 \
               --slave /usr/bin/llvm-ar llvm-ar /usr/bin/llvm-ar-"${CLANG_VERSION}" \
+              --slave /usr/bin/llvm-readelf llvm-readelf /usr/bin/llvm-readelf-"${CLANG_VERSION}" \
               --slave /usr/bin/llvm-strip llvm-strip /usr/bin/llvm-strip-"${CLANG_VERSION}"
           echo "CLANG_VERSION=${CLANG_VERSION}" >> "${GITHUB_ENV}"
 
@@ -54,6 +55,26 @@ jobs:
               tee /dev/stderr | \
               jq --exit-status ".features | ${FEATURES}"
 
+      - name: Check libLLVM loading (default LLVM disassembler)
+        run: &check-llvm-dlopen |
+          # libLLVM is shared on Ubuntu: check bpftool dlopen()s at runtime
+          if readelf -d ./src/bpftool | grep -q 'NEEDED.*libLLVM'; then
+              echo "bpftool links against libLLVM, expected dlopen()" >&2
+              exit 1
+          fi
+          # The soname to dlopen() must be known to the dynamic loader
+          soname="$(readelf -p .rodata ./src/bpftool | \
+              grep -o 'libLLVM[^ ]*\.so[^ ]*' | head -n 1)"
+          echo "libLLVM soname: ${soname}"
+          [[ -n "${soname}" ]]
+          ldconfig -p | grep -qF "${soname}"
+          # Disassemble a loaded program (use systemd cgroup programs), then
+          # dump its JIT-ed image to a file
+          id="$(sudo ./src/bpftool -j prog show | jq '.[0].id')"
+          sudo ./src/bpftool prog dump jited id "${id}" | grep -q ':'
+          sudo ./src/bpftool prog dump jited id "${id}" file "${RUNNER_TEMP}/jited.bin"
+          sudo test -s "${RUNNER_TEMP}/jited.bin"
+
       - name: Build bpftool, with clang
         run: |
           make -C src clean
@@ -62,6 +83,9 @@ jobs:
           ./src/bpftool -p version | \
               tee /dev/stderr | \
               jq --exit-status ".features | ${FEATURES}"
+
+      - name: Check libLLVM loading (clang build)
+        run: *check-llvm-dlopen
 
       - name: Build bpftool, with fallback to libbfd disassembler
         run: |
