@@ -17,6 +17,7 @@ ifneq ($(LLVM),)
   HOSTAR ?= llvm-ar
   HOSTCC ?= clang
   HOSTLD ?= ld.lld
+  READELF ?= llvm-readelf$(LLVM_VERSION)
 else
   $(if $(findstring default,$(origin AR)),$(eval AR = $(CROSS_COMPILE)$(AR)))
   $(if $(findstring default,$(origin CC)),$(eval CC = $(CROSS_COMPILE)$(CC)))
@@ -24,6 +25,7 @@ else
   HOSTAR ?= ar
   HOSTCC ?= gcc
   HOSTLD ?= ld
+  READELF ?= $(CROSS_COMPILE)readelf
 endif
 
 EXTRA_WARNINGS := \
