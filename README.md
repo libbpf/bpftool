@@ -67,11 +67,29 @@ Required:
 
 Optional:
 
-- libbfd (for dumping JIT-compiled program instructions)
+- LLVM or libbfd (for disassembling JIT-compiled program instructions)
+- `readelf` (binutils), or `llvm-readelf` if building with `LLVM=1` (required
+  at build time when building against a shared libLLVM)
 - libcap (for better feature probing)
 - kernel BTF information (for profiling programs or showing PIDs of processes
   referencing BPF objects)
 - clang/LLVM (idem)
+
+### libLLVM at runtime
+
+When built against a shared libLLVM (the default with most distributions'
+LLVM packages), bpftool does not link against it. Instead, it loads libLLVM with
+`dlopen()` when disassembling JIT-ed instructions, using the soname of the
+libLLVM found at build time (for example `libLLVM.so.18.1`). This means that:
+
+- Without libLLVM installed on the host, bpftool still runs, but JIT
+  disassembly is unavailable. `bpftool version` still lists the `llvm` feature
+  in that case: it reports build-time support.
+- Packagers should declare libLLVM as a weak runtime dependency
+  (Recommends/Suggests or equivalent), and rebuild bpftool when the libLLVM
+  soname changes.
+
+Static builds (see below) link LLVM into the binary and do not use `dlopen()`.
 
 Build
 -----
@@ -163,6 +181,14 @@ version of the LLVM library installed on the system:
     $ cd bpftool
     $ LLVM_CONFIG=../../llvm_build/bin/llvm-config EXTRA_LDFLAGS=-static make -j -C src
     ```
+
+Alternatively, if your distribution's LLVM package ships the static LLVM
+archives (for example `llvm-NN-dev` on Ubuntu), you may be able to build
+against it by asking `llvm-config` for static linking:
+
+```console
+$ LLVM_CONFIG="llvm-config --link-static" EXTRA_LDFLAGS=-static make -j -C src
+```
 
 ### Build bpftool's man pages
 
