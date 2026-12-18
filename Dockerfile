@@ -27,6 +27,9 @@ RUN \
 	make -C /src/src -j "$(nproc)"
 
 FROM ubuntu:22.04
+# Note: "llvm" is not strictly required for bpftool to run, but it is required
+# for JIT disassembly, because bpftool loads libLLVM.so at runtime with
+# dlopen().
 RUN \
 	export DEBIAN_FRONTEND=noninteractive && \
 	apt-get update && \
