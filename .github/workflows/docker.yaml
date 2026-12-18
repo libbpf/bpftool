@@ -45,6 +45,9 @@ jobs:
           docker run --rm --privileged --pid=host bpftool:test version
           docker run --rm --privileged --pid=host bpftool:test prog
           docker run --rm --privileged --pid=host bpftool:test map
+          # Check that JIT disassembly, with libLLVM loaded via dlopen(), works
+          id="$(docker run --rm --privileged --pid=host bpftool:test -j prog show | jq '.[0].id')"
+          docker run --rm --privileged --pid=host bpftool:test prog dump jited id "${id}" | grep -q ':'
 
       - name: Lint Docker image
         uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387 # v3.5.0
