@@ -8,10 +8,12 @@ Hangbin Liu <hangbin.liu@linux.dev> <liuhangbin@gmail.com>
 Herbert Xu <herbert@gondor.apana.org.au>
 Jason Wang <jasowangio@gmail.com> <jasowang@redhat.com>
 Jesper Dangaard Brouer <hawk@kernel.org> <brouer@redhat.com>
+Josef Bacik <josef@bacik.io> <josef@toxicpanda.com>
 Kees Cook <kees@kernel.org> <keescook@chromium.org>
 Quentin Monnet <qmo@kernel.org> <quentin@isovalent.com>
 Stanislav Fomichev <sdf@fomichev.me> <sdf@google.com>
 Thorsten Blum <blum@kernel.org> <thorsten.blum@toblux.com>
+Usama Arif <usama.arif@linux.dev> <usama.arif@bytedance.com>
 Vadim Fedorenko <vadim.fedorenko@linux.dev> <vadfed@meta.com>
 Vincent Mailhol <mailhol@kernel.org> <mailhol.vincent@wanadoo.fr>
 Yanteng Si <si.yanteng@linux.dev> <siyanteng@loongson.cn>
